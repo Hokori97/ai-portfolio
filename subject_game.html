@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>成语接龙 · 华文小助手</title>
+    <style>
+        /* ==========【手工修改1：CSS样式修改（结构样式段）】==========
+         * 修改内容：修改页面背景、盒子圆角、输入框按钮样式；
+         * 修改原因：优化视觉氛围，让游戏界面更柔和适合学科教学场景。
+         */
+        body {
+            background-color: #f0f8ff;
+            font-family: "Microsoft Yahei", sans-serif;
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+        #box {
+            font-size: 32px;
+            background-color: #ffffff;
+            padding:20px;
+            border-radius:12px;
+            text-align:center;
+            margin-bottom:20px;
+            border: 2px solid #4488dd;
+        }
+        input {
+            width:70%;
+            padding:10px;
+            font-size:18px;
+            border-radius:6px;
+            border:1px solid #aaa;
+        }
+        button {
+            padding:10px 20px;
+            font-size:18px;
+            border-radius:6px;
+            background:#4488dd;
+            color:white;
+            border:none;
+            cursor:pointer;
+        }
+        #tip {
+            font-size:18px;
+        }
+        #score {
+            font-size:20px;
+            font-weight:bold;
+        }
+        /* 新增：形象表情气泡样式【手工修改2：HTML结构配套样式】 */
+        .avatar-area{
+            display:flex;
+            align-items:center;
+            gap:12px;
+            margin-bottom:16px;
+        }
+        #face-img{
+            width:64px;
+            height:64px;
+            border-radius:50%;
+            background:#ddd;
+        }
+        .bubble{
+            padding:8px 12px;
+            background:#fff;
+            border-radius:8px;
+            border:1px solid #ccc;
+        }
+    </style>
+</head>
+<body>
+<h1>成语接龙 · 华文小助手</h1>
+
+<!-- ==========【手工修改2：HTML结构修改】==========
+修改内容：新增智能体形象区域（图片+对话气泡），用于情绪表情展示
+修改原因：实现L1形象落地，把W12情绪标签映射可视化。
+-->
+<div class="avatar-area">
+    < img id="face-img" alt="助手表情">
+    <div class="bubble" id="bubble-text">准备开始游戏！</div>
+</div>
+
+<div id="box">愚公移山</div>
+
+<input id="ans" placeholder="接一个成语（首字 = 上一成语尾字）">
+<button onclick="check()">提交</button>
+
+<p id="tip"></p >
+<p id="score">得分：0</p >
+
+<script>
+//游戏状态变量
+let last = "山";
+let score = 0;
+let used = ["愚公移山"];
+
+//情绪标签到表情图片的映射（W12作业映射规则）
+const emotionMap = {
+    "鼓励": "./emoji_good.png",
+    "纠错": "./emoji_wrong.png",
+    "讲解": "./emoji_tip.png"
+};
+const bubbleDom = document.getElementById("bubble-text");
+const faceImgDom = document.getElementById("face-img");
+
+/**
+ * 设置情绪形象，带降级逻辑：图片加载失败，回退纯文本，不显示图片
+ * @param {string} emotionTag 情绪标签：鼓励 / 纠错 / 讲解
+ * @param {string} bubbleMsg 气泡文字
+ */
+function setEmotionAvatar(emotionTag, bubbleMsg){
+    bubbleDom.innerText = bubbleMsg;
+    const imgSrc = emotionMap[emotionTag];
+    if(!imgSrc){
+        //降级：没有对应标签，清空图片src
+        faceImgDom.removeAttribute("src");
+        faceImgDom.alt = "无表情";
+        return;
+    }
+    faceImgDom.src = imgSrc;
+    //图片加载失败降级：回退，alt文字展示，图片不渲染
+    faceImgDom.onerror = function(){
+        faceImgDom.removeAttribute("src");
+        faceImgDom.alt = "表情加载失败";
+    }
+}
+
+function check(){
+    const w = document.getElementById("ans").value.trim();
+    const tip = document.getElementById("tip");
+    const inputDom = document.getElementById("ans");
+
+    // ==========【手工修改3：JS逻辑判定段修改，本处满足至少1处修改在JS】==========
+    // 修改内容：增加分数上限提示；答对之后气泡调用【鼓励】情绪；答错调用【纠错】；提示类调用【讲解】
+    // 修改原因：把W12情绪标签接入游戏反馈分支；新增得分满50提示游戏完成，增加游戏终止条件，避免很快无解。
+    if(!w){
+        tip.innerText = "请输入一个成语";
+        setEmotionAvatar("讲解","请输入成语再提交哦");
+        return;
+    }
+    if(w.length < 4){
+        tip.innerText = "成语一般为 4 个字，请检查";
+        setEmotionAvatar("讲解","大部分成语是4个字，请重新输入");
+        return;
+    }
+    if(used.indexOf(w) >= 0){
+        tip.innerText = "这个成语已经用过啦，换一个";
+        setEmotionAvatar("纠错","这个成语已经使用过，请换一个！");
+        return;
+    }
+
+    if(w[0] === last){
+        //答对分支
+        score += 10;
+        used.push(w);
+        last = w[w.length - 1];
+        document.getElementById("box").innerText = w;
+        tip.innerText = "✓ 接龙成功！";
+        setEmotionAvatar("鼓励","太棒啦！接的很好！");
+        document.getElementById("score").innerText = "得分："+score;
+        inputDom.value = "";
+
+        //【手工修改3新增逻辑：分数达到50提示游戏结束】
+        if(score >=50){
+            setEmotionAvatar("鼓励","恭喜，本轮游戏结束！");
+            tip.innerText = "🎉 得分已满50，本轮游戏完成！刷新页面重新开始";
+        }
+    }else{
+        tip.innerText = "✗ 首字应为「" + last + "」";
+        setEmotionAvatar("纠错","接错啦，开头的字必须是："+last);
+    }
+}
+</script>
+</body>
+</html>
